@@ -18,7 +18,7 @@ simpler.
 from __future__ import annotations
 
 import logging
-import threading
+import time
 
 # ELEC PACKAGE IMPORTS
 from rover_embedded.arm.esc_can.protocol import (
@@ -39,10 +39,7 @@ class ArmESCInterface:
     def __init__(self, client: paho.mqtt.client.Client, *, qos: int = 0) -> None:
         self._client = client
         self._qos = qos
-
-        self._lock = threading.Lock()
-        self._latest: dict[tuple[int, int], float] = {}
-        self._waiting: dict[tuple[int, int], threading.Event] = {}
+        self._latest: dict[tuple[int, int], tuple[float, float]] = {}
 
         client.message_callback_add(RX_TOPIC_FILTER, self._on_rx)
         client.subscribe(RX_TOPIC_FILTER, qos=qos)
@@ -79,43 +76,16 @@ class ArmESCInterface:
                 or parsed.motor_type != MotorType.STEERING or len(data) < 4):
             return
 
-        key = (parsed.device_id, parsed.spec)
-        with self._lock:
-            self._latest[key] = unpack_single_float(data)
-            event = self._waiting.get(key)
-        if event is not None:
-            event.set()
+        self._latest[(parsed.device_id, parsed.spec)] = (unpack_single_float(data), time.monotonic())
 
-    def _read(self, joint: MotorID, spec: ReadSpec,
-              timeout: float = 0.5, retries: int = 3) -> float | None:
-        key = (int(joint), int(spec))
-        event = threading.Event()
-        with self._lock:
-            self._waiting[key] = event
-        try:
-            for attempt in range(retries):
-                self._send(*build_single_read_frame(joint, spec, MotorType.STEERING))
-                if event.wait(timeout):
-                    with self._lock:
-                        return self._latest[key]
-                log.warning("Retry %d: no %s reply from %s", attempt + 1, spec.name, joint.name)
-        finally:
-            with self._lock:
-                self._waiting.pop(key, None)
-        log.error("No %s reply from %s", spec.name, joint.name)
-        return None
+    def request(self, joint: MotorID, spec: ReadSpec) -> None:
+        self._send(*build_single_read_frame(joint, spec, MotorType.STEERING))
 
-    def read_position(self, joint: MotorID) -> float | None:
-        return self._read(joint, ReadSpec.POSITION)
-
-    def read_voltage(self, joint: MotorID) -> float | None:
-        return self._read(joint, ReadSpec.VOLTAGE)
-
-    def read_current(self, joint: MotorID) -> float | None:
-        return self._read(joint, ReadSpec.CURRENT)
-
-    def read_temperature(self, joint: MotorID) -> float | None:
-        return self._read(joint, ReadSpec.TEMPERATURE)
-
-    def ping(self, joint: MotorID) -> bool:
-        return self._read(joint, ReadSpec.PING, retries=1) is not None
+    def latest(self, joint: MotorID, spec: ReadSpec, max_age: float = 3.0) -> float | None:
+        entry = self._latest.get((int(joint), int(spec)))
+        if entry is None:
+            return None
+        value, received_at = entry
+        if time.monotonic() - received_at > max_age:
+            return None
+        return value
