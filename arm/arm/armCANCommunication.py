@@ -76,7 +76,7 @@ class ArmESCInterface:
 
     # Hier brauchen wir mehr Erklaerung. Als neue Daten ankommen,
     # filtrieren wir die passende Werten. Danach bearbeiten wir
-    # self._latest, einen Woerterbuch, die unsere neueste Daten anzeigt.
+    # self._latest, einen Woerterbuch, der unser neuesten Daten anzeigt.
     def _on_rx(self, client, userdata, message) -> None:
         try:
             parsed = decode_can_id(topic_arb_id(message.topic))
@@ -90,12 +90,13 @@ class ArmESCInterface:
             return
 
         # Adding a timestamp. Essentially, a data expiration timer (used in latest() below)
+        # The dictionary "latest" itself stores data in a duo of tuples. [ (device ID, Spec), (data, time) ]
         self._latest[(parsed.device_id, parsed.spec)] = (unpack_single_float(data), time.monotonic())
 
     def request(self, joint: MotorID, spec: ReadSpec) -> None:
         self._send(*build_single_read_frame(joint, spec, MotorType.STEERING))
 
-    def latest(self, joint: MotorID, spec: ReadSpec, max_age: float = 3.0) -> float | None:
+    def latest(self, joint: MotorID, spec: ReadSpec, max_age: float = 0.5) -> float | None:
         entry = self._latest.get((int(joint), int(spec)))
         if entry is None:
             return None
