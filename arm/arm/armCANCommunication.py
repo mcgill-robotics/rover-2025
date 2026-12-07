@@ -69,10 +69,11 @@ class ArmESCInterface:
     def acknowledge_faults(self, joint: MotorID) -> None:
         self._send(*build_single_run_frame(joint, RunSpec.ACKNOWLEDGE_FAULTS, 0.0, MotorType.STEERING))
 
-    def broadcast_positions(self, waist: float, shoulder: float, elbow: float) -> None:
+    def broadcast_positions(self, waist: float, shoulder: float, elbow: float, pitch: float, roll: float, end_effector: float) -> None:
         self._send(*build_multi_position_arm_frame({
             MotorID.WAIST: waist, MotorID.SHOULDER: shoulder, MotorID.ELBOW: elbow,
-        }))
+            MotorID.PITCH: pitch, MotorID.ROLL: roll, MotorID.END_EFFECTOR: end_effector
+            }))
 
     # Hier brauchen wir mehr Erklaerung. Als neue Daten ankommen,
     # filtrieren wir die passende Werten. Danach bearbeiten wir
