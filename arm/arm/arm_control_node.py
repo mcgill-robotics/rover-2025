@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-import os
-import sys
-currentdir = os.path.dirname(os.path.realpath(__file__))
-sys.path.append(currentdir)
-import rclpy
-from rclpy.node import Node
-from msg_srv_interface.msg import GamePadInput
-from human_arm_control import *
-import numpy as np
+import os # Needed for the fancy terminal joint list screen
+import rclpy # Essential
+from rclpy.node import Node # Absolutely critical
+from arm.arm_teleop import ArmTeleop # Importing our controller 
+from msg_srv_interface.msg import GamePadInput # Need this one big time
+# These ROS 2 message types are important
 from std_msgs.msg import Float32MultiArray
 from std_msgs.msg import Bool
 from std_srvs.srv import Trigger
@@ -16,8 +13,8 @@ from std_srvs.srv import Trigger
 IK_CONTROL = 0
 JOINT_CONTROL = 1
 
-ARM_PRESET_1 = {"waist": 45.0, "shoulder": 5.0, "elbow": 5.0} #we can use this for stowed position
-ARM_PRESET_2 = {"waist": 45.0, "shoulder": 30, "elbow": 45.0} #this can be more of a centered position
+ARM_PRESET_1 = {"waist": 45.0, "shoulder": 5.0, "elbow": 5.0, "pitch": 0.0, "roll": 0.0, "end effector": 0.0} #we can use this for stowed position
+ARM_PRESET_2 = {"waist": 45.0, "shoulder": 30, "elbow": 45.0, "pitch": 0.0, "roll": 0.0, "end effector": 0.0} #this can be more of a centered position
 
 class arm_control_node(Node):
     def __init__(self):
@@ -27,32 +24,37 @@ class arm_control_node(Node):
         #Declare fields corresponging to controller input
         self.gamepad_input = GamePadInput()
 
-        self.controller = HumanArmControl() 
+        # REALLY IMPORTANT LINE BELOW
+        self.controller = ArmTeleop() 
 
-        # TODO: Tune values
+        # I am unsure if the below value is correct
         self.deadzone = 0.1 
 
-        self.cur_angles = [0.0,0.0,0.0,0.0,0.0] #Dummy  value, update with API call
-        self.current_schema = JOINT_CONTROL  # Start with Inverse Kinematics control
+        self.cur_angles = [0.0,0.0,0.0,0.0,0.0] #Dummy  value, updates automatically
+        self.current_schema = JOINT_CONTROL 
        
+        # Subscribe to the gamepad input and the arm position feedback
         self.gamepadSubscriber = self.create_subscription(GamePadInput, "gamepad_input_arm", self.run, 10)
         self.feedbackSubscriber = self.create_subscription(Float32MultiArray, "arm_position_feedback", self.updateArmPosition, 10)
 
+        # We'll be publishing to arm_position_cmd and the fault thingamajig
         self.position_publisher = self.create_publisher(Float32MultiArray, 'arm_position_cmd', 10)
         self.fault_publisher = self.create_publisher(Bool, "acknowledge_arm_faults", 10)
 
+        # This script will be a client to the ROS calibration service.
         self.calibration_client = self.create_client(Trigger, "calibration_service")
 
-        # self.init_calibration()
         self.going_to_preset = False
 
-        # # IMPORTANT: Timer period cannot be too high that it exceeds router buffer 
-        # timer_period = 0.25
-        # self.timer = self.create_timer(timer_period, self.run)
-
+    # This function be like: hey jimmy the joystick why are you in the range of -0.10 to 0.10?
+    # jimmy the joystick: i don't know! I'm standing still!
+    # function: well jimmy, that must be a mechanical thing making the reading never actually be zero.
+    # I'll make sure that readings near zero are registered as such.
+    # Jimmy the joystick: super thanks!!
     def not_in_deadzone_check(self, x_axis: float, y_axis: float) -> bool:
         return not ((-self.deadzone <= x_axis <= self.deadzone) and (-self.deadzone <= y_axis <= self.deadzone))
     
+    # This calls the calibration service defined in the arm firmware node.
     def init_calibration(self):
         while not self.calibration_client.wait_for_service(timeout_sec=1.0):
             self.get_logger().info("Waiting for calibration service")
@@ -69,7 +71,6 @@ class arm_control_node(Node):
         """
         Main control loop that processes gamepad input and updates arm angles accordingly
         """
-        #self.controller.print_joint_menu()
         self.going_to_preset = False
 
         if gamepad_input.home_button:

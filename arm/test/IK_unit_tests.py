@@ -1,7 +1,7 @@
 import numpy as np
 import math
 from ..arm import arm_kinematics
-from ..arm import human_arm_control
+from ..arm import arm_teleop
 
 jointUpperLimits = [
     90 * np.pi / 180,
@@ -165,7 +165,7 @@ def test_depthMotionDistance(num_samples=1000, verbose=False):
             continue
         joystick = np.random.random() * 2 - 1
         cur_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(lst))
-        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(human_arm_control.depth_motion(joystick, lst)))
+        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(arm_teleop.depth_motion(joystick, lst)))
         fail = True
         dst = 0
         for j in range(3):
@@ -201,7 +201,7 @@ def test_depthMotionUndo(num_samples=1000, verbose=False):
             continue
         joystick = np.random.random() * 2 - 1
         cur_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(lst))
-        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(human_arm_control.depth_motion(-joystick, human_arm_control.depth_motion(joystick, lst))))
+        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(arm_teleop.depth_motion(-joystick, arm_teleop.depth_motion(joystick, lst))))
         for j in range(3):
             err = (cur_pos[j]-new_pos[j])**2
             if err > 1e-4:
@@ -228,7 +228,7 @@ def test_verticalMotionDistance(num_samples=1000, verbose=False):
             continue
         joystick = np.random.random() * 2 - 1
         cur_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(lst))
-        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(human_arm_control.vertical_motion(joystick, lst)))
+        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(arm_teleop.vertical_motion(joystick, lst)))
         fail = True
         dst = 0
         for j in range(3):
@@ -266,7 +266,7 @@ def test_verticalMotionUndo(num_samples=1000, verbose=False):
             continue
         joystick = np.random.random() * 2 - 1
         cur_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(lst))
-        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(human_arm_control.vertical_motion(-joystick, human_arm_control.vertical_motion(joystick, lst))))
+        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(arm_teleop.vertical_motion(-joystick, arm_teleop.vertical_motion(joystick, lst))))
         for j in range(3):
             err = (cur_pos[j]-new_pos[j])**2
             if err > 1e-4:
@@ -292,7 +292,7 @@ def test_horizontalMotionDistance(num_samples=1000, verbose=False):
             continue
         joystick = np.random.random() * 2 - 1
         cur_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(lst))
-        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(human_arm_control.horizontal_motion(joystick, lst)))
+        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(arm_teleop.horizontal_motion(joystick, lst)))
         fail = True
         dst = 0
         for j in range(3):
@@ -326,7 +326,7 @@ def test_horizontalMotionUndo(num_samples=1000, verbose=False):
             continue
         joystick = np.random.random() * 2 - 1
         cur_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(lst))
-        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(human_arm_control.horizontal_motion(-joystick, human_arm_control.horizontal_motion(joystick, lst))))
+        new_pos = arm_kinematics.Mat2Pose(arm_kinematics.forwardKinematics(arm_teleop.horizontal_motion(-joystick, arm_teleop.horizontal_motion(joystick, lst))))
         for j in range(3):
             err = (cur_pos[j]-new_pos[j])**2
             if err > 1e-4:

@@ -11,7 +11,7 @@ from rover_embedded.arm.esc_can.can_mqtt import (
 )
 from rover_embedded.arm.esc_can.protocol import MotorID, ReadSpec
 
-from arm.armCANCommunication import ArmESCInterface
+from arm.arm_CANCommunication import ArmESCInterface
 
 # Order used by arm_position_cmd, arm_position_feedback and arm_diagnostics.
 # None = motor exists, but protocol.py has no CAN ID for it yet.
@@ -91,7 +91,7 @@ class arm_firmware(Node):
         response.message = "Calibration command sent"
         return response
 
-    # ---------- arm -> ROS ----------
+    # Getting arm data back to the control scheme
 
     # Maybe you want to read one thing specifically! If so, this function is for you
     def read(self, motor_id, spec) -> float:

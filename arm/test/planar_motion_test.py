@@ -1,4 +1,4 @@
-from ..src import human_arm_control
+from ..src import arm_teleop
 import rclpy
 from rclpy.node import Node
 import math
@@ -60,8 +60,8 @@ class MinimalPublisher(Node):
         cur_angles_rad = [x*math.pi/180 for x in cur_angles]
 
         if motion == "d":
-            #print(human_arm_control.depth_motion(joystick, cur_angles))
-            new_angles = human_arm_control.depth_motion(joystick, cur_angles_rad)
+            #print(arm_teleop.depth_motion(joystick, cur_angles))
+            new_angles = arm_teleop.depth_motion(joystick, cur_angles_rad)
 
             #IK outputs radians, sim takes degrees, convert to degrees
             brushless_msg.data = (
@@ -79,7 +79,7 @@ class MinimalPublisher(Node):
             self.brushless_publisher_.publish(brushless_msg)
             self.brushed_publisher_.publish(brushed_msg)
         elif motion == "h":
-            new_angles = human_arm_control.horizontal_motion(joystick, cur_angles_rad, self.old_horiz_pos)
+            new_angles = arm_teleop.horizontal_motion(joystick, cur_angles_rad, self.old_horiz_pos)
             brushless_msg.data = (
                 new_angles[2] * 180 / math.pi,
                 new_angles[1] * 180 / math.pi,
@@ -96,7 +96,7 @@ class MinimalPublisher(Node):
             self.brushed_publisher_.publish(brushed_msg)
         elif motion == "v":
             print(cur_angles)
-            new_angles = human_arm_control.vertical_motion(joystick, cur_angles_rad)
+            new_angles = arm_teleop.vertical_motion(joystick, cur_angles_rad)
             print([x*180/math.pi for x in new_angles])
             brushless_msg.data = (
                 new_angles[2] * 180 / math.pi,
@@ -114,7 +114,7 @@ class MinimalPublisher(Node):
             self.brushed_publisher_.publish(brushed_msg)
 
         elif motion == "u":
-            self.old_horiz_pos = human_arm_control.get_old_horiz_pos(cur_angles)
+            self.old_horiz_pos = arm_teleop.get_old_horiz_pos(cur_angles)
             print("updated")
 
 def main(args=None):

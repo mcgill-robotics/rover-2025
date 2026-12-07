@@ -1,6 +1,6 @@
 import numpy as np
 import math
-import arm_kinematics
+from arm import arm_kinematics
 import os
 
 joint_upper_limits = [ 
@@ -29,7 +29,7 @@ joint_max_speed = [
 
 joint_names = ["WAIST", "SHOULDER", "ELBOW", "WRIST", "HAND"]
 
-class HumanArmControl:
+class ArmTeleop:
     def __init__(self):
         self.current_cycle_mode = 0  # Start with waist joint. 0 = waist, 1 = shoulder, 2 = elbow, 3 = wrist, 4 = hand, 5 = claw
         self.speed = 1.0  # TO BE SET LATER

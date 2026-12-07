@@ -1,12 +1,12 @@
 import numpy as np
 import unittest
 import sys
-sys.path.insert(0, '../arm/human_arm_control.py')
-from ..arm.human_arm_control import arm_kinematics
-from ..arm.human_arm_control import upDownTilt
+sys.path.insert(0, '../arm/arm_teleop.py')
+from ..arm.arm_teleop import arm_kinematics
+from ..arm.arm_teleop import upDownTilt
 
 
-class TestHumanArmControl(unittest.TestCase):
+class TestArmTeleop(unittest.TestCase):
     def setUp(self):
         """Set up mock functions if needed."""
         self.cur_pose = [0, 0, 0, 0, 0]  # Example pose
