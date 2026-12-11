@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os # Needed for the fancy terminal joint list screen
 import rclpy # Essential
+import math
 from rclpy.node import Node # Absolutely critical
 from arm.arm_teleop import ArmTeleop # Importing our controller 
 from msg_srv_interface.msg import GamePadInput # Need this one big time
@@ -30,7 +31,7 @@ class arm_control_node(Node):
         # I am unsure if the below value is correct
         self.deadzone = 0.1 
 
-        self.cur_angles = [0.0,0.0,0.0,0.0,0.0] #Dummy  value, updates automatically
+        self.cur_angles = [math.nan]*6 # Dummy values with blank instantiations
         self.current_schema = JOINT_CONTROL 
        
         # Subscribe to the gamepad input and the arm position feedback
@@ -73,6 +74,8 @@ class arm_control_node(Node):
         """
         self.going_to_preset = False
 
+        # Unsure if this causes both a calibration and a fault ACK 
+        # because that would be a bit weird.
         if gamepad_input.home_button:
             msg = Bool()
             msg.data = True
@@ -85,14 +88,16 @@ class arm_control_node(Node):
             msg.data = False
             self.fault_publisher.publish(msg)
 
-        new_angles = self.cur_angles # Create a copy of the current angles to modify
+        # Creating a reference to the current angles to edit and send off again.
+        new_angles = self.cur_angles 
+
         #Check if there is input value for changing the speed
         if gamepad_input.square_button:
             self.controller.speed_up()
         if gamepad_input.o_button:
             self.controller.speed_down()
         
-        #Check if there is input value for cycling between joints
+        #Check if there is input for cycling between joints/axes
         if gamepad_input.triangle_button:
             self.controller.cycle_up()
         if gamepad_input.x_button:
@@ -144,8 +149,7 @@ class arm_control_node(Node):
                 os.system("clear")
                 if self.current_schema == IK_CONTROL:
                     self.current_schema = JOINT_CONTROL
-                    #print("Joint Control Activated")
-                    #self.controller.print_joint_menu()
+                    print("Joint Control Activated")
                 else:
                     self.current_schema = IK_CONTROL
                     print("IK Mode Activated")

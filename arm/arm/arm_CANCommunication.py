@@ -23,7 +23,7 @@ import time
 # ELEC PACKAGE IMPORTS
 from rover_embedded.arm.esc_can.protocol import (
     Action, MotorID, MotorType, ReadSpec, RunSpec, Sender,
-    build_multi_position_arm_frame, build_single_read_frame,
+    build_single_read_frame,
     build_single_run_frame, decode_can_id, unpack_single_float,
     ) # "Everything except the kitchen sink" ahhhh
 from rover_embedded.arm.esc_can.can_mqtt import (
@@ -68,12 +68,6 @@ class ArmESCInterface:
 
     def acknowledge_faults(self, joint: MotorID) -> None:
         self._send(*build_single_run_frame(joint, RunSpec.ACKNOWLEDGE_FAULTS, 0.0, MotorType.STEERING))
-
-    def broadcast_positions(self, waist: float, shoulder: float, elbow: float, pitch: float, roll: float, end_effector: float) -> None:
-        self._send(*build_multi_position_arm_frame({
-            MotorID.WAIST: waist, MotorID.SHOULDER: shoulder, MotorID.ELBOW: elbow,
-            MotorID.PITCH: pitch, MotorID.ROLL: roll, MotorID.END_EFFECTOR: end_effector
-            }))
 
     # Hier brauchen wir mehr Erklaerung. Als neue Daten ankommen,
     # filtrieren wir die passende Werten. Danach bearbeiten wir

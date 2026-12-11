@@ -60,8 +60,11 @@ class ArmTeleop:
         #assumes speed to act as a scale factor (between 0.0 and 1.0)
         cur_angles[self.current_cycle_mode] = cur_angles[self.current_cycle_mode] + self.speed * joystick_input * joint_max_speed[self.current_cycle_mode]
 
-        #sets the waists angle to be at the limit if it exeeds the limit
-        cur_angles[self.current_cycle_mode] = max(joint_lower_limits[self.current_cycle_mode], min(cur_angles[self.current_cycle_mode], joint_upper_limits[self.current_cycle_mode]))
+        #sets the joint's angle to be at the limit if it exeeds the limit
+        if math.isnan(cur_angles[self.current_cycle_mode]):
+            return cur_angles
+        else:
+            cur_angles[self.current_cycle_mode] = max(joint_lower_limits[self.current_cycle_mode], min(cur_angles[self.current_cycle_mode], joint_upper_limits[self.current_cycle_mode]))
         return cur_angles
 
     def speed_up(self):

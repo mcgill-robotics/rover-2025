@@ -14,7 +14,6 @@ from rover_embedded.arm.esc_can.protocol import MotorID, ReadSpec
 from arm.arm_CANCommunication import ArmESCInterface
 
 # Order used by arm_position_cmd, arm_position_feedback and arm_diagnostics.
-# None = motor exists, but protocol.py has no CAN ID for it yet.
 JOINTS = [
     ("waist",        MotorID.WAIST),
     ("shoulder",     MotorID.SHOULDER),
@@ -64,17 +63,13 @@ class arm_firmware(Node):
 
     # Ok these are the interrupts that fire when
     # new things arrive on the topics that we follow.
+    # STRATEGY: send single joint commands quickly,
+    # ignoring the pack multi position command.
     def on_position_cmd(self, msg: Float32MultiArray):
-        if len(msg.data) < 6:
-            self.get_logger().warning(f"arm_position_cmd too short: {len(msg.data)} values")
-            return
-        waist, shoulder, elbow, pitch, roll, end_effector = (math.degrees(a) for a in msg.data[:6])
-        if any(math.isnan(v) for v in (waist, shoulder, elbow, pitch, roll, end_effector)):
-            return
-        self.arm_interface.broadcast_positions(waist, shoulder, elbow, pitch, roll, end_effector)
-
-    # Note: We aren't using the run_position feature of the ArmESCInterface, because ideally we won't 
-    # be controlling one joint at a time. That will likely be useful in testing though. 
+        for angle, (name, motor_id) in zip(msg.data, JOINTS):
+            if math.isnan(angle):
+                continue
+            self.arm_interface.run_position(motor_id, math.degrees(angle))
 
     def on_ack_faults(self, msg: Bool):
         if not msg.data:
