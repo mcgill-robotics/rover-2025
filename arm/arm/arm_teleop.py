@@ -7,27 +7,30 @@ joint_upper_limits = [
     118.76 * np.pi / 180, # Waist
     90 * np.pi / 180, # Shoulder
     75 * np.pi / 180, # Elbow
-    75 * np.pi / 180, # Wrist
-    np.pi, # Hand
+    75 * np.pi / 180, # Pitch
+    np.pi, # Roll
+    np.pi, # End Effector (TO BE UPDATED LATER)
 ]  # rad
 
 joint_lower_limits = [
     -125.97 * np.pi / 180, # Waist
     -60 * np.pi / 180, # Shoulder
     -70 * np.pi / 180, # Elbow
-    -75 * np.pi / 180, # Wrist
-    -np.pi, # Hand
+    -75 * np.pi / 180, # Pitch 
+    -np.pi, # Roll
+    -np.pi # End Effector (TO BE UPDATED LATER)
 ]  # rad
 
 joint_max_speed = [
     np.pi/3, # Waist
     np.pi/3, # Shoulder
     np.pi/3, # Elbow
-    np.pi/3, # Wrist
-    np.pi/3 # Hand
+    np.pi/3, # Pitch
+    np.pi/3, # Roll 
+    np.pi/3, # End Effector
 ] # rad per method call
 
-joint_names = ["WAIST", "SHOULDER", "ELBOW", "PITCH", "ROLL"]
+joint_names = ["WAIST", "SHOULDER", "ELBOW", "PITCH", "ROLL", "END EFFECTOR"]
 
 class ArmTeleop:
     def __init__(self):
@@ -109,7 +112,7 @@ class ArmTeleop:
         """
         #assume button check is done before calling this
         self.current_cycle_mode += 1
-        self.current_cycle_mode %= 5
+        self.current_cycle_mode %= 6
         #self.print_joint_menu()
         return self.current_cycle_mode
 
@@ -124,7 +127,7 @@ class ArmTeleop:
         """
         #assume button check is done before calling this
         self.current_cycle_mode -= 1
-        self.current_cycle_mode %= 5
+        self.current_cycle_mode %= 6
         #self.print_joint_menu()
         return self.current_cycle_mode
 
