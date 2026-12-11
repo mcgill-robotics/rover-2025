@@ -81,7 +81,7 @@ class arm_control_node(Node):
             msg.data = False
             self.fault_publisher.publish(msg)
 
-        # Creating a reference to the current angles to edit and send off again.
+        # Creating a reference to the current angles to work off of.
         new_angles = self.cur_angles 
 
         #Check if there is input value for changing the speed

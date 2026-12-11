@@ -56,8 +56,12 @@ class ArmTeleop:
             cur_angle : list<float>
                 The new desired joint angles 
         """
-        #assumes joystick_input is normalized to be between -1.0 and 1.0
-        #assumes speed to act as a scale factor (between 0.0 and 1.0)
+        # Assumes joystick_input is normalized to be between -1.0 and 1.0
+        # Assumes speed to act as a scale factor (between 0.0 and 1.0)
+
+        # We need to make a local copy because we are not changing the actual
+        # position of the robot in this function
+        cur_angles = list(cur_angles)
         cur_angles[self.current_cycle_mode] = cur_angles[self.current_cycle_mode] + self.speed * joystick_input * joint_max_speed[self.current_cycle_mode]
 
         #sets the joint's angle to be at the limit if it exeeds the limit
