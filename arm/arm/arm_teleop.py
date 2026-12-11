@@ -27,7 +27,7 @@ joint_max_speed = [
     np.pi/3 # Hand
 ] # rad per method call
 
-joint_names = ["WAIST", "SHOULDER", "ELBOW", "WRIST", "HAND"]
+joint_names = ["WAIST", "SHOULDER", "ELBOW", "PITCH", "ROLL"]
 
 class ArmTeleop:
     def __init__(self):
@@ -124,6 +124,12 @@ class ArmTeleop:
         #self.print_joint_menu()
         return self.current_cycle_mode
 
+    def _solve_ik(self, target_pose: list[float], cur_angles: list[float]) -> list[float]:
+        """Runs IK on the 5 arm joints, then adds the end effector back as the 6th value."""
+        arm_angles = arm_kinematics.inverseKinematics(target_pose, cur_angles[:5]).tolist()
+        arm_angles[4] = cur_angles[4]  # IK always returns 0 for roll, so keep the current roll
+        return arm_angles + [cur_angles[5]]
+
     def depth_motion(self, joystick_input: float, cur_angles: list[float]) -> list[float]:
         #get current x,y,z,X,Y,Z of arms
         cur_matrix = arm_kinematics.forwardKinematics(cur_angles)
@@ -148,7 +154,7 @@ class ArmTeleop:
             #call inverseKinematics
             new_pos = [new_x, new_y, cur_ee_pos[2], cur_ee_pos[3], cur_ee_pos[4], cur_ee_pos[5]]
             try:
-                return arm_kinematics.inverseKinematics(new_pos, cur_angles).tolist()
+                return self._solve_ik(new_pos, cur_angles)
             except:
                 print("Failed")
                 continue
@@ -163,18 +169,11 @@ class ArmTeleop:
             #calculate new arm distance
             new_z = cur_ee_pos[2] + joystick_input * self.distance_increment[i]
 
-        #call inverseKinematics
-        new_pos = cur_ee_pos.copy()
-        for i in range(len(self.distance_increment)):
-            #calculate new arm distance
-            new_z = cur_ee_pos[2] + joystick_input * self.distance_increment[i]
-
             #call inverseKinematics
             new_pos = cur_ee_pos.copy()
             new_pos[2] = new_z
             try:
-                angles = arm_kinematics.inverseKinematics(new_pos, cur_angles)
-                return angles.tolist()
+                return self._solve_ik(new_pos, cur_angles)
             except:
                 print("Failed")
                 continue
@@ -200,8 +199,7 @@ class ArmTeleop:
             #call inverseKinematics
             new_pos = [new_x, new_y, cur_ee_pos[2], cur_ee_pos[3], cur_ee_pos[4], cur_ee_pos[5]]
             try:
-                angles = arm_kinematics.inverseKinematics(new_pos, cur_angles)
-                return angles.tolist()
+                return self._solve_ik(new_pos, cur_angles)
             except:
                 print("Failed")
                 continue
@@ -236,7 +234,7 @@ class ArmTeleop:
             cur_pos[4] = copy[4] + self.speed*self.angle_increment[i]*joystick_input  # modify Y euler angle (pitch)
             try:
                 #use inverse kinematics to get positions of each joint needed for change of tilt
-                new_angles = arm_kinematics.inverseKinematics(cur_pos, cur_angles).tolist()
+                new_angles = self._solve_ik(cur_pos, cur_angles)
 
                 #if no exception raised, return
                 return new_angles
