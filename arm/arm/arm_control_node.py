@@ -19,9 +19,11 @@ class arm_control_node(Node):
 
         super().__init__("arm_control_node")
 
-        #Declare fields corresponging to controller input
-        self.gamepad_input = GamePadInput()
-
+        # Buttons registering only on edge detection. CHANGE THIS if you want to alter the behaviour.
+        self.edge_buttons = ["square_button", "triangle_button", "start_button", "o_button", "x_button",
+                             "select_button", "home_button"]
+        # Initializing the buttons' previous states to False.
+        self.prev_buttons = {name: False for name in self.edge_buttons}
         # REALLY IMPORTANT LINE BELOW
         self.controller = ArmTeleop() 
 
@@ -52,24 +54,35 @@ class arm_control_node(Node):
     
     # This calls the calibration service defined in the arm firmware node.
     def init_calibration(self):
-        while not self.calibration_client.wait_for_service(timeout_sec=1.0):
-            self.get_logger().info("Waiting for calibration service")
-        req = Trigger.Request()
-        response = self.calibration_client.call_async(req)
-        rclpy.spin_until_future_complete(self, response)
-        if response.result():
-            if response.result().success:
-                self.get_logger().info(f'Calibration Result: {response.result().success}')
-            else:
-                self.get_logger().error(f'Calibration Result: {response.result().success}')
+        calibration_ready = self.calibration_client.service_is_ready()
+        if calibration_ready:
+            req = Trigger.Request()
+            future = self.calibration_client.call_async(req)
+            future.add_done_callback(self.on_calibration_response)
+        else:
+            self.get_logger().warning("The calibration service is not ready yet m'lord!")
+        return
+
+    # This is a callback to process the calibration service response
+    def on_calibration_response(self, future):
+        result = future.result()
+        if result is None:
+            self.get_logger().error("Scheisse! No calibration response!")
+            return
+        if result.success:
+            self.get_logger().info(f"Calibration OK: {result.message}")
+        else:
+            self.get_logger().error(f"Calibration failed: {result.message}")
             
     def run(self, gamepad_input: GamePadInput):
         """
         Main control loop that processes gamepad input and updates arm angles accordingly
         """
+        pressed = self.updatePressedButtons(gamepad_input)
+
         # Unsure if this causes both a calibration and a fault ACK 
         # because that would be a bit weird.
-        if gamepad_input.home_button:
+        if pressed["home_button"]:
             msg = Bool()
             msg.data = True
             self.fault_publisher.publish(msg)
@@ -85,18 +98,18 @@ class arm_control_node(Node):
         new_angles = self.cur_angles 
 
         #Check if there is input value for changing the speed
-        if gamepad_input.square_button:
+        if pressed["square_button"]:
             self.controller.speed_up()
-        if gamepad_input.o_button:
+        if pressed["o_button"]:
             self.controller.speed_down()
         
         #Check if there is input for cycling between joints/axes
-        if gamepad_input.triangle_button:
+        if pressed["triangle_button"]:
             self.controller.cycle_up()
-        if gamepad_input.x_button:
+        if pressed["x_button"]:
             self.controller.cycle_down()
         
-        if gamepad_input.select_button:
+        if pressed["select_button"]:
             self.controller.set_horizontal_lock(self.cur_angles)
 
         if self.current_schema == IK_CONTROL:
@@ -129,7 +142,7 @@ class arm_control_node(Node):
 
 
         #Check if there is input for enabling/disabling joint control
-        if gamepad_input.start_button:
+        if pressed["start_button"]: 
             os.system("clear")
             if self.current_schema == IK_CONTROL:
                 self.current_schema = JOINT_CONTROL
@@ -148,6 +161,17 @@ class arm_control_node(Node):
         """
         self.cur_angles = position.data.tolist()
 
+    def updatePressedButtons(self, gamepad_input: GamePadInput) -> dict:
+        """
+        Helper to determine which buttons are newly pressed 
+        """
+        pressed = {}
+        for name in self.edge_buttons:
+            now = bool(getattr(gamepad_input, name))
+            pressed[name] = now and not self.prev_buttons[name]
+            self.prev_buttons[name] = now
+        return pressed
+        
 def main(args=None):
     rclpy.init(args=args)
     arm_control_ins = arm_control_node()
