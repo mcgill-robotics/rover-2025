@@ -79,8 +79,8 @@ class gamepad_input_publisher(Node):
                 arm_msg.square_button   = self.gamepad.arm_data.b4
                 arm_msg.l1_button       = self.gamepad.arm_data.b5
                 arm_msg.r1_button       = self.gamepad.arm_data.b6
-                arm_msg.l2_button       = self.gamepad.arm_data.b7
-                arm_msg.r2_button       = self.gamepad.arm_data.b8
+                arm_msg.l2_button       = int(self.gamepad.arm_data.b7)
+                arm_msg.r2_button       = int(self.gamepad.arm_data.b8)
                 arm_msg.select_button   = self.gamepad.arm_data.b9
                 arm_msg.start_button    = self.gamepad.arm_data.b10
                 arm_msg.home_button     = self.gamepad.arm_data.b11
