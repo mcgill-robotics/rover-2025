@@ -71,15 +71,19 @@ PROCESSES = {
 # Strips the escape codes that os.system("clear") writes into the pipe.
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][0-9A-Za-z]|\x1bc")
 
-BG = "#0F1D17"
-CARD = "#172B22"
-CARD_EDGE = "#24402F"
-TEXT = "#E6EEE9"
-MUTED = "#93A89C"
-AMBER = "#E9A23B"
-GREEN = "#5CC97B"
+# Colours of the Fleurdelisé: Quebec blue and white, on a deep navy.
+QC_BLUE = "#003DA5"
+BG = "#061A3D"
+CARD = "#0B2856"
+CARD_EDGE = "#1A3F80"
+TEXT = "#F5F8FD"
+MUTED = "#9FB4D8"
+ACCENT = "#FFFFFF"   # titles, main buttons, selected tab (the white cross)
+WARN = "#F2B84B"     # warnings and problems only
+FLASH = "#7FB8FF"    # a value in arm_position_cmd that just changed
+GREEN = "#5CD08A"
 RED = "#E5604D"
-DARK = "#14261F"
+DARK = "#041330"
 
 FONT = ("DejaVu Sans", 11)
 FONT_BOLD = ("DejaVu Sans", 11, "bold")
@@ -282,7 +286,7 @@ class ManagedProcess:
 def card(parent, title):
     """A dark rounded-looking panel with a title. Returns the body frame."""
     outer = tk.Frame(parent, bg=CARD, highlightbackground=CARD_EDGE, highlightthickness=1)
-    tk.Label(outer, text=title, bg=CARD, fg=AMBER, font=FONT_CARD, anchor="w").pack(
+    tk.Label(outer, text=title, bg=CARD, fg=ACCENT, font=FONT_CARD, anchor="w").pack(
         fill="x", padx=14, pady=(10, 4))
     body = tk.Frame(outer, bg=CARD)
     body.pack(fill="both", expand=True, padx=14, pady=(0, 12))
@@ -292,16 +296,54 @@ def card(parent, title):
 def button(parent, text, command, accent=False, width=None):
     return tk.Button(
         parent, text=text, command=command, width=width,
-        bg=AMBER if accent else CARD_EDGE, fg=DARK if accent else TEXT,
-        activebackground="#F2B95E" if accent else "#2F5440",
-        activeforeground=DARK if accent else TEXT,
+        bg=ACCENT if accent else CARD_EDGE, fg=QC_BLUE if accent else TEXT,
+        activebackground="#DCE6F7" if accent else "#24508F",
+        activeforeground=QC_BLUE if accent else TEXT,
         relief="flat", bd=0, padx=12, pady=5, font=FONT_BOLD if accent else FONT,
-        cursor="hand2", disabledforeground="#5D6F65",
+        cursor="hand2", disabledforeground="#5873A3",
     )
 
 
 def label(parent, text="", fg=TEXT, font=FONT, **kw):
     return tk.Label(parent, text=text, bg=CARD, fg=fg, font=font, anchor="w", justify="left", **kw)
+
+
+def draw_fleur_de_lis(canvas, cx, cy, size, color):
+    """One fleur-de-lis pointing up, centred on (cx, cy), `size` px tall."""
+    s = size / 2
+
+    def pts(points):
+        return [c for x, y in points for c in (cx + x * s, cy + y * s)]
+
+    # middle petal
+    canvas.create_polygon(pts([(0, -1), (0.3, -0.55), (0.24, -0.15), (0, 0.08),
+                               (-0.24, -0.15), (-0.3, -0.55)]),
+                          fill=color, outline="", smooth=True)
+    # side petals, curling out and down
+    for side in (1, -1):
+        canvas.create_polygon(pts([(0.1 * side, 0.05), (0.3 * side, -0.45), (0.7 * side, -0.62),
+                                   (0.95 * side, -0.38), (0.82 * side, -0.08), (0.62 * side, -0.3),
+                                   (0.5 * side, -0.02), (0.3 * side, 0.12)]),
+                              fill=color, outline="", smooth=True)
+    # the band across the middle
+    canvas.create_rectangle(cx - 0.48 * s, cy + 0.08 * s, cx + 0.48 * s, cy + 0.26 * s,
+                            fill=color, outline="")
+    # the foot under the band
+    canvas.create_polygon(pts([(-0.14, 0.26), (0.14, 0.26), (0.36, 0.72), (0, 0.5), (-0.36, 0.72)]),
+                          fill=color, outline="")
+
+
+def draw_quebec_flag(canvas, width, height):
+    """The Fleurdelisé: blue field, white cross, a white fleur-de-lis in each quarter."""
+    canvas.create_rectangle(0, 0, width, height, fill=QC_BLUE, outline="")
+    bar = height * 0.17
+    canvas.create_rectangle(width / 2 - bar / 2, 0, width / 2 + bar / 2, height, fill=ACCENT, outline="")
+    canvas.create_rectangle(0, height / 2 - bar / 2, width, height / 2 + bar / 2, fill=ACCENT, outline="")
+    quarter_w = (width - bar) / 2
+    quarter_h = (height - bar) / 2
+    for qx in (quarter_w / 2, width - quarter_w / 2):
+        for qy in (quarter_h / 2, height - quarter_h / 2):
+            draw_fleur_de_lis(canvas, qx, qy, quarter_h * 0.8, ACCENT)
 
 
 class Checklist:
@@ -377,7 +419,7 @@ class App:
         style.theme_use("clam")
         style.configure("TNotebook", background=BG, borderwidth=0)
         style.configure("TNotebook.Tab", background=CARD, foreground=TEXT, padding=(18, 7), font=FONT_BOLD)
-        style.map("TNotebook.Tab", background=[("selected", AMBER)], foreground=[("selected", DARK)])
+        style.map("TNotebook.Tab", background=[("selected", ACCENT)], foreground=[("selected", QC_BLUE)])
         style.configure("Treeview", background=CARD, fieldbackground=CARD, foreground=TEXT,
                         rowheight=22, font=MONO, borderwidth=0)
         style.configure("Treeview.Heading", background=CARD_EDGE, foreground=TEXT, font=FONT_BOLD)
@@ -386,6 +428,10 @@ class App:
         # header: title + status chips + warning banner
         header = tk.Frame(self.root, bg=BG)
         header.pack(fill="x", padx=18, pady=(14, 6))
+        flag = tk.Canvas(header, width=84, height=56, bg=BG, highlightthickness=1,
+                         highlightbackground=CARD_EDGE)
+        draw_quebec_flag(flag, 84, 56)
+        flag.pack(side="left", padx=(0, 14))
         tk.Label(header, text="Arm desk test", bg=BG, fg=TEXT, font=FONT_TITLE).pack(side="left")
         tk.Label(header, text="  A: gamepad -> angles     B: angles -> MQTT", bg=BG, fg=MUTED,
                  font=FONT).pack(side="left")
@@ -394,7 +440,7 @@ class App:
         self.chip_mqtt = tk.Label(header, bg=BG, font=FONT_BOLD)
         self.chip_mqtt.pack(side="right", padx=(12, 0))
 
-        self.banner = tk.Label(self.root, bg=AMBER, fg=DARK, font=FONT_BOLD, anchor="w", padx=14, pady=6)
+        self.banner = tk.Label(self.root, bg=WARN, fg=DARK, font=FONT_BOLD, anchor="w", padx=14, pady=6)
 
         main = tk.Frame(self.root, bg=BG)
         main.pack(fill="both", expand=True, padx=18, pady=(4, 16))
@@ -525,7 +571,7 @@ class App:
         self.cmd_rate = label(body, "no messages yet", fg=MUTED, font=FONT_SMALL)
         self.cmd_rate.pack(anchor="w")
         self.cmd_cells = self._value_table(body)
-        self.cmd_hint = label(body, "", fg=AMBER, font=FONT_SMALL, wraplength=480)
+        self.cmd_hint = label(body, "", fg=WARN, font=FONT_SMALL, wraplength=480)
         self.cmd_hint.pack(anchor="w")
 
         frame, body = card(mid, "arm_control_node")
@@ -635,7 +681,7 @@ class App:
         self.log_text = tk.Text(tab, bg=CARD, fg=TEXT, font=MONO, relief="flat", wrap="none",
                                 insertbackground=TEXT)
         self.log_text.pack(fill="both", expand=True, padx=4, pady=(0, 8))
-        self.log_text.tag_configure("warn", foreground=AMBER)
+        self.log_text.tag_configure("warn", foreground=WARN)
         self.log_text.tag_configure("err", foreground=RED)
         self.log_text.tag_configure("app", foreground=MUTED)
 
@@ -754,7 +800,7 @@ class App:
                        and not (math.isnan(v) and math.isnan(self.prev_cmd[i]))
                        and v != self.prev_cmd[i])
             if changed:
-                rad.config(fg=AMBER)
+                rad.config(fg=FLASH)
                 self.root.after(700, lambda w=rad: w.config(fg=TEXT))
         self.prev_cmd = values
 
@@ -829,7 +875,7 @@ class App:
             elif "Joint Control Activated" in line:
                 self.mode_label.config(text="Mode: joint control")
             if "[WARN]" in line or "[ERROR]" in line:
-                self.warn_label.config(text=f"Last warning: {line.split(']: ')[-1]}", fg=AMBER)
+                self.warn_label.config(text=f"Last warning: {line.split(']: ')[-1]}", fg=WARN)
             # the joint menu is reprinted on every gamepad message; keep only new lines
             if line in self.recent_control_lines and not line.startswith("[app]"):
                 return
@@ -900,9 +946,9 @@ class App:
                 last.config(text="not running")
 
         mq_ok = self.mqtt_state == "connected"
-        self.chip_mqtt.config(text=f"MQTT monitor: {self.mqtt_state}", fg=GREEN if mq_ok else AMBER)
+        self.chip_mqtt.config(text=f"MQTT monitor: {self.mqtt_state}", fg=GREEN if mq_ok else WARN)
         active = self.mosquitto_state == "active"
-        self.chip_mosquitto.config(text=f"Mosquitto: {self.mosquitto_state}", fg=GREEN if active else AMBER)
+        self.chip_mosquitto.config(text=f"Mosquitto: {self.mosquitto_state}", fg=GREEN if active else WARN)
 
         control = self.procs["arm_control_node"].running
         firmware = self.procs["arm_firmware_node"].running
