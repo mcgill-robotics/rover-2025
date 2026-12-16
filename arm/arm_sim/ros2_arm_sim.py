@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
 
 from std_msgs.msg import Float32MultiArray
-from numpy import pi
 import rclpy
 from rclpy.node import Node
 import numpy as np
 import pybullet  as p
 import pybullet_data
-import sys
 import os
 import math
 from ament_index_python.packages import get_package_share_directory  # CHANGED (new import): finds the installed URDF, see urdf_path
 
-sys.path.append("..")
-
 NUM_ROS_JOINTS = 6
 
 TIMER_PERIOD = 0.1 # This is the period at which we do things and send commands                                
-PHYSICS_STEP = 1.0 / 240.0 # It seems like PyBullet does 240 physics steps per second   
+PHYSICS_STEP = 1.0 / 240.0 # It seems like one simulation step corresponds to 1/240s
 STEPS_PER_TICK = round(TIMER_PERIOD / PHYSICS_STEP)  # = 24
 
 
@@ -88,7 +84,7 @@ class Node_ArmSim (Node):
                 continue
             self.desiredJointPos[i] = angle
 
-        self.desiredJointPos[5] = np.clip(self.desiredJointPos[5], -math.pi(), math.pi())
+        self.desiredJointPos[5] = np.clip(self.desiredJointPos[5], -math.pi, math.pi)
         self.desiredJointPos[6] = self.desiredJointPos[5]
 
         # To keep track of the desiredJointPos array, run this node in debug logging mode.
