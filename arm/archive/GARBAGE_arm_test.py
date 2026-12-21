@@ -50,7 +50,7 @@ except ImportError:
     mqtt = None
 
 try:
-    from rover_embedded.arm.esc_can.can_mqtt import topic_arb_id
+    from rover_embedded.arm.esc_can.archive_can_mqtt import topic_arb_id
     from rover_embedded.arm.esc_can.protocol import decode_can_id
 except ImportError:
     topic_arb_id = None
