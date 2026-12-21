@@ -1,21 +1,7 @@
 import numpy as np
 import math
 
-# Define joint limits in Radians
-jointUpperLimits = [
-    90 * np.pi / 180,
-    70 * np.pi / 180,
-    70 * np.pi / 180,
-    38 * np.pi / 180,
-    85 * np.pi / 180,
-]  # rad
-jointLowerLimits = [
-    -90 * np.pi / 180,
-    -60 * np.pi / 180,
-    -20 * np.pi / 180,
-    -35 * np.pi / 180,
-    -85 * np.pi / 180,
-]  # rad
+from arm.arm_limits import joint_lower_limits, joint_upper_limits
 
 # Define Denavit-Hartenberg parameters for the robot arm
 arm_DH = [
@@ -312,6 +298,10 @@ def inverseVelocity(q, dx):
     return dq
 
 
+def _clamp_unit(x: float) -> float:
+    return max(-1.0, min(1.0, x))
+
+
 # Function to compute the projection length of a vector onto a line
 def projection_length(line: list[float], vector: list[float]) -> float:
     """
@@ -394,11 +384,13 @@ def inverseKinematicsComputeJointAngles(ee_target: np.array,
     )  # Length of line between wrist and shoulder
 
     theta_l1_l2 = math.acos(
-        round((d**2 - arm_DH[1][2] ** 2 - arm_DH[2][2] ** 2), 2)
-        / (-2 * arm_DH[1][2] * arm_DH[2][2])
+        _clamp_unit(
+            (d**2 - arm_DH[1][2] ** 2 - arm_DH[2][2] ** 2)
+            / (-2 * arm_DH[1][2] * arm_DH[2][2])
+        )
     )  # Elbow inner angle with cosine law
     theta_b = math.asin(
-        elbow_coordinates[0] / arm_DH[1][2]
+        _clamp_unit(elbow_coordinates[0] / arm_DH[1][2])
     )  # Shoulder angle based on elbow coordinates
 
     l = math.sqrt(
@@ -406,8 +398,10 @@ def inverseKinematicsComputeJointAngles(ee_target: np.array,
         + (hand_coordinates[1] - elbow_coordinates[1]) ** 2
     )  # Length of line between hand and elbow
     theta_h = math.acos(
-        (l**2 - arm_DH[2][2] ** 2 - arm_DH[-1][0] ** 2)
-        / (-2 * arm_DH[-1][0] * arm_DH[2][2])
+        _clamp_unit(
+            (l**2 - arm_DH[2][2] ** 2 - arm_DH[-1][0] ** 2)
+            / (-2 * arm_DH[-1][0] * arm_DH[2][2])
+        )
     )  # Wrist inner angle with cosine law
 
     # Calculation of adjustment to wrist required to align with wrist standard 0
@@ -479,6 +473,8 @@ def inverseKinematicsJointPositions(hand_pose: np.array) -> tuple[list[np.array,
     # Form Arm Plane Basis Vectors
     basis_x = wrist_pose - shoulder_pose
     d = np.linalg.norm(basis_x)
+    if d > arm_DH[1][2] + arm_DH[2][2] or d < abs(arm_DH[1][2] - arm_DH[2][2]):
+        raise AssertionError("Unreachable Position")
     if not np.isclose(d, 0):
         basis_x = basis_x / d
     w = np.linalg.norm(wrist_pose)
@@ -490,7 +486,7 @@ def inverseKinematicsJointPositions(hand_pose: np.array) -> tuple[list[np.array,
 
     # Get Position of Link intersections (circles)
     elbow_basis_x = (d**2 - arm_DH[2][2] ** 2 + arm_DH[1][2] ** 2) / (2 * d)
-    elbow_basis_y = np.sqrt(arm_DH[1][2] ** 2 - elbow_basis_x**2)
+    elbow_basis_y = np.sqrt(max(0.0, arm_DH[1][2] ** 2 - elbow_basis_x**2))
 
     elbow_pose_1 = elbow_basis_x * basis_x + elbow_basis_y * basis_y + shoulder_pose
     elbow_pose_2 = elbow_basis_x * basis_x - elbow_basis_y * basis_y + shoulder_pose
@@ -549,7 +545,7 @@ def legalIKPositionPicker(poses: list[list[float]], cur_pose: list[float]) -> np
         # Removes positions from contention if they don't abide by the joint limits
         legal = True
         for i in range(len(pose)):
-            if pose[i] > jointUpperLimits[i] or pose[i] < jointLowerLimits[i]:
+            if not (joint_lower_limits[i] <= pose[i] <= joint_upper_limits[i]):
                 legal = False
         if legal:
             legal_poses.append(np.array(pose))

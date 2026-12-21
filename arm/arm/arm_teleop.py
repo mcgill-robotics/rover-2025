@@ -1,25 +1,8 @@
 import numpy as np
 import math
 from arm import arm_kinematics
+from arm.arm_limits import joint_lower_limits, joint_upper_limits
 import os
-
-joint_upper_limits = [ 
-    118.76 * np.pi / 180, # Waist
-    90 * np.pi / 180, # Shoulder
-    75 * np.pi / 180, # Elbow
-    75 * np.pi / 180, # Pitch
-    np.pi, # Roll
-    np.pi, # End Effector (TO BE UPDATED LATER)
-]  # rad
-
-joint_lower_limits = [
-    -125.97 * np.pi / 180, # Waist
-    -60 * np.pi / 180, # Shoulder
-    -70 * np.pi / 180, # Elbow
-    -75 * np.pi / 180, # Pitch 
-    -np.pi, # Roll
-    -np.pi # End Effector (TO BE UPDATED LATER)
-]  # rad
 
 joint_max_speed = [
     np.pi/3, # Waist
@@ -37,7 +20,7 @@ class ArmTeleop:
         self.current_cycle_mode = 0  # Start with waist joint. 0 = waist, 1 = shoulder, 2 = elbow, 3 = wrist, 4 = hand, 5 = claw
         self.speed = 1.0  # TO BE SET LATER
         self.speed_increment = 0.5  # TO BE SET LATER
-        self.distance = 0.5 # TO BE SET LATER
+        self.distance = 0.02 # TO BE SET LATER
         self.distance_increment = [self.distance, self.distance/2, self.distance/4] # TO BE SET LATER
         self.angle_increment = [np.pi/4, np.pi/8, np.pi/16] # TO BE SET LATER
         self.horizontal_lock = [0.0, 1.0] # DEFAULT
@@ -197,7 +180,7 @@ class ArmTeleop:
         for i in range(len(self.distance_increment)):
             #calculate new length
             delta_horizontal = joystick_input * self.distance_increment[i]
-            total_horiz_dst = delta_horizontal + math.sqrt(abs(cur_ee_pos[0]**2+cur_ee_pos[1]**2 - self.horizontal_lock[0]**2+self.horizontal_lock[1]**2))
+            total_horiz_dst = delta_horizontal + math.sqrt(abs(cur_ee_pos[0]**2+cur_ee_pos[1]**2 - (self.horizontal_lock[0]**2+self.horizontal_lock[1]**2)))
 
             #use trig to get new x and y
             new_x = self.horizontal_lock[0] + total_horiz_dst/ee_proj_length * self.horizontal_lock[1]

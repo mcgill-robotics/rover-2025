@@ -22,7 +22,7 @@
     <parent link="link_0" />
     <child link="link_1" />
     <axis xyz="0 0 1" />
-    <limit effort="10.0" velocity="2.61799" lower="-3.141592" upper="3.141592" />
+    <limit effort="10.0" velocity="2.61799" lower="-2.198591259" upper="2.07275302" />
     <dynamics damping="0.5" />
   </joint>
 
@@ -47,7 +47,7 @@
     <parent link="link_1" />
     <child link="link_2" />
     <axis xyz="0 1 0" />
-    <limit effort="10.0" velocity="2.61799" lower="-1.570796327" upper="1.570796327" />
+    <limit effort="10.0" velocity="2.61799" lower="-1.047197551" upper="1.570796327" />
     <dynamics damping="0.5" />
   </joint>
 
@@ -56,7 +56,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="/meshes/Link2.stl" />
+        <mesh filename="meshes/Link2.stl" />
       </geometry>
     </visual>
     <collision>
@@ -72,7 +72,7 @@
     <parent link="link_2" />
     <child link="link_3" />
     <axis xyz="0 1 0" />
-    <limit effort="10.0" velocity="2.61799" lower="-1.570796327" upper="1.570796327" />
+    <limit effort="10.0" velocity="2.61799" lower="-1.221730476" upper="1.308996939" />
     <dynamics damping="0.5" />
   </joint>
 
@@ -97,7 +97,7 @@
     <parent link="link_3" />
     <child link="link_4" />
     <axis xyz="0 1 0" />
-    <limit effort="10.0" velocity="2.61799" lower="-1.570796327" upper="1.570796327" />
+    <limit effort="10.0" velocity="2.61799" lower="-1.308996939" upper="1.308996939" />
     <dynamics damping="0.5" />
   </joint>
 
