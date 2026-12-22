@@ -21,6 +21,7 @@ import time # This is needed to add timestamps to our incoming diagnostic messag
 import rclpy # ROS essentials
 from rclpy.node import Node # We need this to have nodes
 from std_msgs.msg import Float32MultiArray # This is the message type of arm_position_cmd
+from std_srvs.srv import Trigger # For the calibration service
 
 from msg_srv_interface.msg import CanFrame # Check this out in msg_srv_interface (not complicated)
 
@@ -67,6 +68,10 @@ class arm_firmware_node(Node):
             CanFrame, "arm_can_feedback", self.on_can_feedback, 50)
         self.timer = self.create_timer(PUBLISH_PERIOD, self.publish_feedback)
 
+        # Creating the calibration service
+        self.calibrationService = self.create_service(
+            Trigger, "calibration_service", self.on_calibrate)
+
     # When a new command is published, build a set of singular run frames and throw them on the can command topic
     def on_position_cmd(self, msg: Float32MultiArray):
         for angle, (name, motor_id) in zip(msg.data, JOINTS):
@@ -75,6 +80,19 @@ class arm_firmware_node(Node):
             arb_id, payload = build_single_run_frame(
                 motor_id, RunSpec.POSITION, math.degrees(angle), MotorType.STEERING)
             self.canPublisher.publish(CanFrame(id=arb_id, data=list(payload)))
+
+    # When the home button is pressed, tell each joint to calibrate.
+    # This causes all joints to move at once which might be cringe!
+    # If this is too harsh, tweaking will be needed. Right now, 
+    # it's optimized for simplicity.
+    def on_calibrate(self, request, response):
+        for name, motor_id in JOINTS:
+            arb_id, payload = build_single_run_frame(
+                motor_id, RunSpec.CALIBRATION, 0.0, MotorType.STEERING)
+            self.canPublisher.publish(CanFrame(id=arb_id, data=list(payload)))
+        response.success = True
+        response.message = "Calibration command sent to all joints"
+        return response
 
     # Process an incoming diagnostic frame and update the dictionary named latest
     def on_can_feedback(self, msg: CanFrame):
