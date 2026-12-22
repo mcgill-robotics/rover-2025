@@ -20,6 +20,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MotorState.msg"
   "msg/GamePadInput.msg"
   "msg/DriveMotorDiagnostic.msg"
+  "msg/CanFrame.msg"
   "srv/DriveMotorStatus.srv"
   DEPENDENCIES geometry_msgs
 )

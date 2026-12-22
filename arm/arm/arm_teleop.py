@@ -13,7 +13,8 @@ joint_max_speed = [
     np.pi/3, # End Effector
 ] # rad per method call
 
-joint_names = ["WAIST", "SHOULDER", "ELBOW", "PITCH", "ROLL", "END EFFECTOR"]
+# This is just for displaying the name on the screen
+joint_names = ["WAIST", "SHOULDER", "ELBOW", "PITCH", "ROLL", "END EFFECTOR"] 
 
 class ArmTeleop:
     def __init__(self):
@@ -107,6 +108,7 @@ class ArmTeleop:
         -------
             current_cycle_mode : int
                 New index representing the joint being controlled
+
         """
         #assume button check is done before calling this
         self.current_cycle_mode -= 1

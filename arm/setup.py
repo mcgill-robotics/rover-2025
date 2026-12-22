@@ -25,6 +25,7 @@ setup(
         "console_scripts": [
             "arm_control_node = arm.arm_control_node:main",
             "arm_firmware_node = arm.arm_firmware_node:main",
+            "arm_hardware_node = arm.arm_hardware_node:main",
             "arm_sim = arm_sim.ros2_arm_sim:main",
             "mock_gamepad_publisher = test.mock_gamepad_publisher:main",
         ],
